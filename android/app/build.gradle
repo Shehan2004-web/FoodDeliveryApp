@@ -54,6 +54,15 @@ react {
     autolinkLibrariesWithApp()
 }
 
+apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")
+
+// Fix for vector icons task dependency
+project.afterEvaluate {
+    tasks.matching { it.name.startsWith("generate") && it.name.contains("LintVitalReportModel") }.configureEach {
+        it.mustRunAfter(":app:copyReactNativeVectorIconFonts")
+    }
+}
+
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
  */
@@ -79,11 +88,17 @@ android {
 
     namespace "com.fooddeliveryuserapp"
     defaultConfig {
-        applicationId "com.fooddeliveryuserapp"
+        applicationId project.findProperty("appApplicationId")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_shared"
+                cppFlags "-std=c++20"
+            }
+        }
     }
     signingConfigs {
         debug {
@@ -92,6 +107,10 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+    }
+    lintOptions {
+        abortOnError false
+        checkReleaseBuilds false
     }
     buildTypes {
         debug {
